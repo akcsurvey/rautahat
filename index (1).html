@@ -1,0 +1,1414 @@
+
+<!DOCTYPE html>
+<html lang="ne">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Irrigation Survey - AKCRautahat Pro</title>
+    
+    <!-- Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;600;700;900&family=Noto+Serif+Devanagari:wght@400;700&display=swap" rel="stylesheet">
+    
+    <!-- Libraries -->
+    <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.5/dist/JsBarcode.all.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    
+    <style>
+        :root { 
+            --gov-blue: #004a99; 
+            --gov-blue-glow: rgba(0, 114, 255, 0.4);
+            --gov-red: #d92027; 
+            --gov-red-glow: rgba(255, 77, 77, 0.4);
+            --deep-red: #8b0000; 
+            --ui-font: 'Noto Sans Devanagari', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            --print-font: 'Noto Serif Devanagari', serif;
+            --bg-color: #0f172a; 
+            --app-bg: #ffffff;
+            --surface-color: #f4f4f5;
+            --border-color: #e4e4e7;
+            --text-main: #18181b;
+            --text-muted: #71717a;
+            --safe-bottom: env(safe-area-inset-bottom, 20px);
+        }
+
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        html { scrollbar-width: none; -ms-overflow-style: none; }
+        ::-webkit-scrollbar { width: 0px; background: transparent; display: none; }
+
+        /* Body Native Scrolling */
+        body { 
+            font-family: var(--ui-font); 
+            background: var(--bg-color); 
+            background-image: radial-gradient(circle at 50% 0%, #1e293b 0%, #0f172a 100%);
+            color: var(--text-main);
+            margin: 0; 
+            padding: 0; 
+            min-height: 100vh;
+            display: block; 
+        }
+
+        /* Mobile Default - App Container */
+        .app-container {
+            background: var(--app-bg);
+            width: 100%;
+            max-width: 100%;
+            min-height: 100vh;
+            margin: 0 auto;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            box-shadow: 0 0 50px rgba(0,0,0,0.5);
+            animation: appFadeIn 0.4s ease-out;
+        }
+
+        /* Desktop Layout Optimizations */
+        @media (min-width: 768px) {
+            body { padding: 30px 20px; }
+            .app-container { 
+                max-width: 1100px; /* Expands on desktop */
+                min-height: auto; 
+                border-radius: 20px; 
+                border: 6px solid #334155; 
+                overflow: hidden;
+            }
+            .form-content { padding: 40px !important; }
+            
+            /* Responsive Grids for Desktop */
+            .grid-layout { display: grid; gap: 20px; align-items: start; }
+            .grid-cols-3 { grid-template-columns: repeat(3, 1fr); }
+            .grid-cols-2 { grid-template-columns: repeat(2, 1fr); }
+            .col-span-full { grid-column: 1 / -1; }
+            
+            /* Compact search row */
+            .search-row { flex-direction: row !important; align-items: stretch; flex-wrap: wrap; }
+            .search-row input { flex: 2; margin-bottom: 0 !important; min-width: 200px; }
+            .search-row button { flex: 1; margin-bottom: 0 !important; height: 100%; min-width: 150px; }
+
+            /* Center receipt on wide screens */
+            .receipt-wrapper-box { max-width: 600px; margin: 0 auto; width: 100%; }
+        }
+
+        @keyframes appFadeIn { from { opacity: 0; transform: scale(0.98); } to { opacity: 1; transform: scale(1); } }
+        @keyframes popIn { from { opacity: 0; transform: scale(0.9); } to { opacity: 1; transform: scale(1); } }
+
+        .header { 
+            text-align: center; 
+            padding: 15px 15px 10px 15px;
+            background: rgba(255, 255, 255, 0.85); 
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border-bottom: 4px solid var(--gov-red); 
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+            font-family: var(--print-font);
+            box-shadow: 0 4px 15px rgba(0,0,0,0.03);
+        }
+        .header p { margin: 0 0 3px 0 !important; padding: 0; line-height: 1.2; color: var(--deep-red); font-weight: 700; font-size: 1rem; }
+        .logo-top { width: 85px; display: block; margin: 0 auto 10px auto; filter: drop-shadow(0 4px 8px rgba(0,0,0,0.15)); } 
+        .gov-line-office.name { font-size: 2rem !important; margin: 5px 0 !important; color: var(--gov-blue); line-height: 1; text-transform: uppercase; letter-spacing: -0.5px; }
+
+        .form-content { padding: 20px 20px calc(20px + var(--safe-bottom)) 20px; flex-grow: 1; position: relative; }
+
+        .btn-action { 
+            border: none; width: 100%; padding: 16px; font-size: 16px; font-weight: 900; cursor: pointer; color: white; margin-bottom: 12px; 
+            border-radius: 16px; display: flex; align-items: center; justify-content: center; gap: 10px;
+            transition: transform 0.15s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.15s; text-decoration: none;
+        }
+        .btn-action:active { transform: scale(0.96); box-shadow: none !important; }
+
+        .btn-blue { background: var(--gov-blue); box-shadow: 0 8px 20px var(--gov-blue-glow); }
+        .btn-gps { background: #10b981; box-shadow: 0 8px 20px rgba(16, 185, 129, 0.4); }
+        .submit-final { background: var(--gov-red); box-shadow: 0 8px 25px var(--gov-red-glow); margin-top: 25px; font-size: 1.15rem; padding: 18px; }
+
+        .search-row { display: flex; flex-direction: column; gap: 12px; margin-bottom: 25px; }
+        
+        .input-wrap { display: flex; flex-direction: column; margin-bottom: 15px; }
+        
+        input, textarea { 
+            width: 100%; padding: 14px 18px; border: 2px solid transparent; border-radius: 10px; font-size: 16px; 
+            background: var(--surface-color); color: #020617; font-weight: 700; transition: all 0.25s ease;
+        }
+        input:focus, textarea:focus { border-color: var(--gov-blue); background: #ffffff; outline: none; box-shadow: 0 0 0 4px rgba(0, 74, 153, 0.1); }
+        input[readonly] { background: #e2e8f0; color: #020617; font-weight: 900; border: 1px dashed #94a3b8; letter-spacing: 0.5px; }
+        
+        .field-label { 
+            font-family: 'Kokila', 'Noto Serif Devanagari', serif; font-weight: 800; margin-bottom: 8px; font-size: 18px; color: #ffffff; 
+            background: linear-gradient(135deg, #002244, #004a99); padding: 8px 12px; border-radius: 8px; display: block;
+            border-left: 6px solid var(--gov-red); box-shadow: 0 4px 10px rgba(0, 34, 68, 0.2); letter-spacing: 0.5px;
+            white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+        }
+
+        .section-tag { 
+            background: #f0f9ff; color: var(--gov-blue); padding: 14px 18px; margin: 30px 0 20px 0; font-weight: 900; font-size: 1.1rem;
+            border-radius: 12px; text-align: center; border: 2px dashed #bae6fd; letter-spacing: 1px;
+            white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+            grid-column: 1 / -1; /* spans full width on desktop */
+        }
+
+        .rect-box { 
+            border: 2px dashed #94a3b8; height: 200px; background: #e2e8f0; display: flex; align-items: center; 
+            justify-content: center; border-radius: 12px; overflow: hidden; margin-bottom: 5px; transition: background 0.3s;
+        }
+        .rect-box:active { background: #cbd5e1; }
+        .rect-box img { width: 100%; height: 100%; object-fit: contain; }
+
+        /* Map Overlay styling */
+        #map-modal-overlay {
+            display: none; position: fixed; inset: 0; z-index: 5000; 
+            background: rgba(0, 0, 0, 0.6); backdrop-filter: blur(5px);
+            align-items: center; justify-content: center;
+        }
+        #map-wrapper { background: #fff; width: 100%; height: 100%; display: flex; flex-direction: column; position: relative; }
+        
+        @media (min-width: 501px) {
+            #map-wrapper { width: 90%; max-width: 900px; height: 85vh; border-radius: 20px; overflow: hidden; box-shadow: 0 25px 50px rgba(0,0,0,0.5); animation: popIn 0.3s ease-out; }
+        }
+        
+        #map-container { flex-grow: 1; width: 100%; }
+
+        .leaflet-tooltip.registration-tag {
+            background-color: transparent !important; color: #ffffff !important; border: none !important; 
+            font-weight: 900 !important; font-size: 14px !important; padding: 0 !important; box-shadow: none !important;
+            text-shadow: 1px 1px 2px #000000, -1px -1px 2px #000000, 1px -1px 2px #000000, -1px 1px 2px #000000 !important;
+        }
+        .leaflet-tooltip.registration-tag::before { display: none !important; }
+        .clear-div-icon { background: transparent; border: none; }
+
+        /* A5 Receipt Styling */
+        .receipt-container { border: 2px solid #1e293b; padding: 0; background: #fff; color: #000; font-family: var(--print-font); border-radius: 12px; overflow: hidden; margin: 0 auto; max-width: 100%; }
+        .receipt-inner { padding: 12px; margin: 0; }
+        .receipt-title { font-size: 1.3rem; font-weight: 900; text-decoration: underline; margin: 5px 0 10px 0; text-transform: uppercase; }
+        .receipt-grid { display: grid; grid-template-columns: 1fr; gap: 6px; text-align: left; margin-top: 10px; font-size: 0.9rem; }
+        .receipt-section-head { background: #f1f5f9; padding: 4px 8px; font-weight: bold; border-left: 4px solid var(--gov-blue); margin-bottom: 4px; border-radius: 4px; font-size: 13px;}
+        .receipt-row { border-bottom: 1px dashed #e2e8f0; padding: 3px 0; display: flex; justify-content: space-between; font-size: 13px;}
+        .receipt-row b { min-width: 110px; color: #475569; }
+        .receipt-footer { margin-top: 15px; display: flex; justify-content: space-between; align-items: flex-end; padding-top: 10px; border-top: 2px solid #e2e8f0; }
+        .signature-box { text-align: center; width: 120px; }
+        .signature-line { border-top: 1.5px solid #000; margin-bottom: 5px; }
+
+        #loader { 
+            display:none; position:fixed; inset:0; z-index:9000; justify-content:center; align-items:center; flex-direction: column; 
+            text-align: center; background: rgba(255,255,255,0.85); backdrop-filter: blur(8px);
+        }
+        .spinner { border: 4px solid #e2e8f0; border-top: 4px solid var(--gov-blue); border-radius: 50%; width: 50px; height: 50px; animation: spin 0.8s linear infinite; margin-bottom: 15px; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+
+        @media print { 
+            @page { size: A5 portrait; margin: 10mm; }
+            body { background: white !important; padding: 0 !important; }
+            .app-container { box-shadow: none; border: none; max-width: 100%; border-radius: 0; }
+            .no-print { display: none !important; }
+            .header { position: static; border-bottom: 4px solid #000; padding: 5px; }
+            .header p { font-size: 0.9rem; }
+            .logo-top { width: 50px; margin-bottom: 5px; }
+            .gov-line-office.name { font-size: 1.4rem !important; }
+            .btn-logout { display: none !important; }
+            .receipt-container { border: 1.5px solid #000; border-radius: 0; height: auto; max-height: none; overflow: hidden; }
+            .receipt-inner { padding: 8px; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="app-container">
+    
+    <div id="loader">
+        <div class="spinner"></div>
+        <div id="loader-text" style="color: var(--gov-blue); font-weight: 900; font-size: 1.2rem;">Processing...</div>
+    </div>
+
+    <template id="header-template">
+        <div class="header" style="position: relative;">
+            <img class="logo-top" src="https://upload.wikimedia.org/wikipedia/commons/thumb/2/23/Emblem_of_Nepal.svg/1200px-Emblem_of_Nepal.svg.png"> 
+            <p>मधेश प्रदेश सरकार</p>
+            <p>भूमि व्यवस्था, कृषि तथा सहकारी मन्त्रालय</p>
+            <p>कृषि विकास निर्देशनालय</p>
+            <p class="gov-line-office name">कृषि ज्ञान केन्द्र, रौतहट</p>
+            <p>गौर, नेपाल</p>
+        </div>
+    </template>
+
+    <!-- LOGIN PAGE -->
+    <div id="login-page" style="display: flex; flex-direction: column; flex-grow: 1;">
+        <div id="header-login"></div>
+        <div class="form-content" id="login-step-1" style="display: flex; flex-direction: column; justify-content: center; flex-grow: 1;">
+            
+            <h2 style="text-align:center; color: var(--gov-blue); font-weight: 900; margin-bottom: 5px;">IRRIGATION DATA SURVEY PORTAL</h2>
+            <h3 style="text-align:center; color: var(--gov-blue); font-weight: 900; font-size: 1.4rem; margin-bottom: 30px;">SECURE LOGIN</h3>
+            
+            <input type="email" id="email-input" placeholder="ईमेल ठेगाना (Email Address)" style="text-align: center; font-size: 18px;">
+            <button class="btn-action btn-blue" onclick="sendEmailOTP()" style="padding: 18px; font-size: 18px;">✉️ GET OTP</button>
+            
+            <div style="text-align: center; margin-top: 20px; padding: 15px; background: #fff1f2; border-radius: 12px; border: 1.5px dashed #fecdd3;">
+                <span style="font-size: 14px; color: var(--text-muted); font-weight: 600;">Problem Logging In?</span><br>
+                <span style="font-size: 16px; color: var(--gov-red); font-weight: 900;">Contact Admin: 9855040129</span>
+            </div>
+        </div>
+        
+        <div class="form-content" id="login-step-2" style="display:none; flex-direction: column; justify-content: center; flex-grow: 1;">
+            <h3 style="text-align:center; font-weight: 900; font-size: 1.4rem; color: var(--gov-blue);">ENTER OTP</h3>
+            <input type="number" id="otp-input" placeholder="____" style="text-align: center; font-size: 36px; letter-spacing: 12px; font-weight: 900; height: 80px;">
+            <button class="btn-action btn-gps" onclick="verifyEmailOTP()" style="padding: 18px; font-size: 18px;">✅ VERIFY & LOGIN</button>
+        </div>
+    </div>
+
+    <!-- FORM PAGE -->
+    <div id="form-wrapper" style="display:none; flex-direction: column; flex-grow: 1;">
+        <div id="header-form"></div>
+        <div class="form-content">
+            
+            <div style="text-align: center; margin-bottom: 25px; width: 100%;">
+                <div style="font-weight: 900; color: var(--gov-blue); font-size: 1.25rem; line-height: 1.4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">सिंचाई व्यवस्थापन प्रवर्द्धन सहयोग कार्यक्रम-२०८२</div>
+                <div id="logged-in-user" style="font-size: 0.9rem; color: var(--gov-red); font-weight: 800; margin-top: 8px; background: #fee2e2; display: inline-block; padding: 4px 12px; border-radius: 20px; border: 1px dashed #fecdd3;"></div>
+            </div>
+            
+            <!-- Compact Search & Map Tools -->
+            <div class="search-row">
+                <input type="text" id="searchInput" placeholder="दर्ता नं. वा फोन नं." style="font-weight: bold; text-align: center;">
+                <button class="btn-action btn-blue" onclick="handleSearch()">🔍 SEARCH</button>
+                <button class="btn-action" id="btn-view-receipt" style="display:none; background:#10b981; box-shadow:0 6px 20px rgba(16,185,129,0.4);" onclick="viewCurrentReceipt()">👁️ VIEW RECEIPT</button>
+                <button class="btn-action" style="background:#8b5cf6; box-shadow:0 6px 20px rgba(139,92,246,0.4);" onclick="showAllOnMap()">🗺️ ALL GPS POINTS</button>
+            </div>
+
+            <div id="surveySections" style="display:none;">
+                <div class="section-tag">१. दर्ता विवरण (REGISTRATION)</div>
+                <div class="grid-layout grid-cols-3">
+                    <div class="input-wrap"><label class="field-label">(a). दर्ता नं.</label><input type="text" id="in_a" readonly></div>
+                    <div class="input-wrap"><label class="field-label">(b). दर्ता मिति</label><input type="text" id="in_b" readonly></div>
+                    <div class="input-wrap"><label class="field-label">(c). निवेदकको नाम</label><input type="text" id="in_c" readonly></div>
+                    <div class="input-wrap"><label class="field-label">(d). पालिका</label><input type="text" id="in_d" readonly></div>
+                    <div class="input-wrap"><label class="field-label">(e). वडा नं.</label><input type="text" id="in_e" readonly></div>
+                    <div class="input-wrap"><label class="field-label">(f). बाबु/पतिको नाम</label><input type="text" id="in_f" readonly></div>
+                    <div class="input-wrap"><label class="field-label">(g). ससुरा/बाजेको नाम</label><input type="text" id="in_g" readonly></div>
+                    <div class="input-wrap"><label class="field-label">(h). PAN नं.</label><input type="text" id="in_h" readonly></div>
+                    <div class="input-wrap"><label class="field-label">(i). सम्पर्क नं.</label><input type="text" id="in_i" readonly></div>
+                    <div class="input-wrap"><label class="field-label">(j). माग निवेदन</label><input type="text" id="in_j" readonly></div>
+                    <div class="input-wrap"><label class="field-label">(k). नागरिकता फोटोकपी</label><input type="text" id="in_k" readonly></div>
+                    <div class="input-wrap"><label class="field-label">(l). माग सामग्री</label><input type="text" id="in_l" readonly></div>
+                    <div class="input-wrap"><label class="field-label">(m). सिफारिस</label><input type="text" id="in_m" readonly></div>
+                    <div class="input-wrap"><label class="field-label">(n). अनुमानित गहिराई</label><input type="text" id="in_n" readonly></div>
+                    <div class="input-wrap"><label class="field-label">(o). जम्मा क्षेत्रफल</label><input type="text" id="in_o" readonly></div>
+                    <div class="input-wrap col-span-full"><label class="field-label">(p). जग्गा कैफियत</label><input type="text" id="in_p" readonly></div>
+                    <div class="input-wrap col-span-full"><label class="field-label">(q). कैफियत</label><input type="text" id="in_q" readonly></div>
+                </div>
+
+                <div class="section-tag">२. फिल्ड निरिक्षण (FIELD DATA & PHOTOS)</div>
+                <div class="grid-layout grid-cols-2">
+                    <div class="input-wrap">
+                        <label class="field-label">(r). निरीक्षण मिति</label>
+                        <input type="text" id="in_r" style="font-weight: 900; color: var(--gov-blue);">
+                        <button class="btn-action btn-gps" id="btn-sync-gps" onclick="syncGPS()">📍 TARGET ACCURACY: 3m</button>
+                    </div>
+                    
+                    <div class="input-wrap">
+                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 10px;">
+                            <div><label class="field-label">Latitude</label><input type="text" id="in_s" oninput="autoSplitCoords(this)"></div>
+                            <div><label class="field-label">Longitude</label><input type="text" id="in_t" oninput="autoSplitCoords(this)"></div>
+                        </div>
+                        <button class="btn-action" style="background:#f59e0b; box-shadow:0 6px 20px rgba(245,158,11,0.4);" onclick="findNearestPoint()">📍 FIND NEAREST POINT DETAILS</button>
+                    </div>
+                </div>
+                
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 25px;">
+                    <button class="btn-action" style="background:#8b5cf6; box-shadow:0 6px 20px rgba(139,92,246,0.4);" onclick="pickOnMap()">📍 MAP PICKER</button>
+                    <button class="btn-action" style="background:#6366f1; box-shadow:0 6px 20px rgba(99,102,241,0.4);" onclick="verifyOnMap()">🌍 GOOGLE MAPS APP</button>
+                </div>
+
+                <div class="grid-layout grid-cols-2">
+                    <div class="input-wrap">
+                        <label class="field-label">(u). GPS SCREENSHOT</label>
+                        <input type="file" id="in_u" accept="image/*" onchange="preview(this, 'pre_u')" style="display: none;">
+                        <label for="in_u" class="btn-action" style="background: #3b82f6; box-shadow: 0 6px 20px rgba(59, 130, 246, 0.4); margin-bottom: 12px;">
+                            🖼️ SELECT SCREENSHOT
+                        </label>
+                        <div class="rect-box"><img id="pre_u" src=""></div>
+                    </div>
+                    
+                    <div class="input-wrap">
+                        <label class="field-label">(v). FIELD PHOTO</label>
+                        <input type="file" id="in_v" capture="environment" accept="image/*" onchange="preview(this, 'pre_v')" style="display: none;">
+                        <label for="in_v" class="btn-action" style="background: #ec4899; box-shadow: 0 6px 20px rgba(236, 72, 153, 0.4); margin-bottom: 12px;">
+                            📷 CAPTURE IMAGE
+                        </label>
+                        <div class="rect-box"><img id="pre_v" src=""></div>
+                    </div>
+                </div>
+
+                <div class="grid-layout grid-cols-3">
+                    <div class="input-wrap">
+                        <label class="field-label">(w). Installed Site Local Level</label>
+                        <input type="text" id="in_w" list="Rautahat-local-levels" placeholder="पालिका छान्नुहोस् (Search...)">
+                        <datalist id="Rautahat-local-levels">
+             <option value="Baudhimai Municipality (बौधीमाई नगरपालिका)">
+<option value="Brindaban Municipality (वृन्दावन नगरपालिका)">
+<option value="Chandrapur Municipality (चन्द्रपुर नगरपालिका)">
+<option value="Dewahi Gonahi Municipality (देवाही गोनाही नगरपालिका)">
+<option value="Gadhimai Municipality (गढीमाई नगरपालिका)">
+<option value="Garuda Municipality (गरुडा नगरपालिका)">
+<option value="Gaur Municipality (गौर नगरपालिका)">
+<option value="Gujara Municipality (गुजरा नगरपालिका)">
+<option value="Ishanath Municipality (ईशनाथ नगरपालिका)">
+<option value="Katahariya Municipality (कटहरिया नगरपालिका)">
+<option value="Madhav Narayan Municipality (माधव नारायण नगरपालिका)">
+<option value="Maulapur Municipality (मौलापुर नगरपालिका)">
+<option value="Paroha Municipality (परोहा नगरपालिका)">
+<option value="Phatuwa Vijayapur Municipality (फतुवा विजयपुर नगरपालिका)">
+<option value="Rajdevi Municipality (राजदेवी नगरपालिका)">
+<option value="Rajpur Municipality (राजपुर नगरपालिका)">
+<option value="Durga Bhagwati Rural Municipality (दुर्गा भगवती गाउँपालिका)">
+<option value="Yamunamai Rural Municipality (यमुनामाई गाउँपालिका)">
+                        </datalist>
+                    </div>
+                    <div class="input-wrap">
+                        <label class="field-label">(x). Ward No.</label>
+                        <input type="text" id="in_x" placeholder="Ward No.">
+                    </div>
+                    <div class="input-wrap">
+                        <label class="field-label">(y). Tole</label>
+                        <input type="text" id="in_y" placeholder="Tole">
+                    </div>
+                </div>
+
+                <div class="input-wrap">
+                    <label class="field-label">(z). REMARKS</label>
+                    <textarea id="in_z" placeholder="कुनै कैफियत भए यहाँ लेख्नुहोस्..." rows="3"></textarea>
+                </div>
+
+                <button class="btn-action submit-final" onclick="submitData()">🚀 SUBMIT DATA</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- RECEIPT PAGE -->
+    <div id="receipt-area" style="display:none; flex-direction: column; flex-grow: 1; padding: 20px;">
+        <div class="receipt-wrapper-box">
+            <div class="receipt-container">
+                <div id="header-receipt"></div>
+                <div class="receipt-inner">
+                    <div id="receipt-dynamic-content"></div>
+                </div>
+            </div>
+            <div id="receipt-actions" class="no-print" style="margin-top: 20px; display: grid; gap: 15px;"></div>
+        </div>
+    </div>
+
+    <!-- Popup Window MAP MODAL -->
+    <div id="map-modal-overlay">
+        <div id="map-wrapper">
+            <div style="background: var(--gov-blue); color: white; padding: 20px 15px; font-weight: 900; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 4px 15px rgba(0,0,0,0.2); z-index: 1000;">
+                <span id="map-modal-title" style="font-size: 1.1rem;">📍 SATELLITE MAP</span>
+                <div id="map-modal-actions" style="display: flex; gap: 10px;">
+                    <button onclick="downloadKML()" style="background:#10b981; color:white; border:none; padding:8px 12px; border-radius:8px; font-weight:900; font-size: 12px; cursor: pointer; box-shadow: 0 2px 5px rgba(0,0,0,0.2);">⬇️ KML (EARTH)</button>
+                    <button onclick="closeMap()" style="background:#fff; color:var(--gov-red); border:none; padding:8px 16px; border-radius:8px; font-weight:900; font-size: 14px; cursor: pointer; box-shadow: 0 2px 5px rgba(0,0,0,0.2);">CLOSE</button>
+                </div>
+            </div>
+            <div id="map-container"></div>
+        </div>
+    </div>
+
+</div>
+
+<script>
+    // Latest Script URL
+    const scriptURL = 'https://script.google.com/macros/s/AKfycbz942gY4urdxJ1kwEyqDNVQvZ9r_Yg8rgOwvutiUz5eQAUi-9xUrhw7FEdg3Xbch9chaw/exec';
+    
+    let currentData = null;
+    let watchID = null;
+    let existingU = "";
+    let existingV = "";
+    let audioCtx = null;
+    let leafletMap = null;
+    let mapMarkers = [];
+
+    const funnelIcon = L.divIcon({
+        className: 'clear-div-icon',
+        html: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="20" height="24"><path d="M12 24 L2 6 L22 6 Z" fill="#d92027" stroke="#ffffff" stroke-width="1.5"/></svg>`,
+        iconSize: [20, 24],
+        iconAnchor: [10, 24],
+        tooltipAnchor: [0, -24]
+    });
+
+    window.addEventListener('DOMContentLoaded', () => {
+        if (localStorage.getItem('isLoggedIn') === 'true') {
+            document.getElementById('login-page').style.display = 'none';
+            document.getElementById('form-wrapper').style.display = 'flex';
+            
+            const userEmail = localStorage.getItem('userEmail') || '';
+            const isAdmin = ["agriscienceRautahat@gmail.com", "akcRautahat@gmail.com"].includes(userEmail.toLowerCase().trim());
+            const userDisplay = document.getElementById('logged-in-user');
+            
+            if (isAdmin) {
+                if(userDisplay) {
+                    userDisplay.innerText = "👑 Admin: " + userEmail;
+                    userDisplay.style.background = "#fef3c7";
+                    userDisplay.style.color = "#d97706";
+                    userDisplay.style.borderColor = "#fcd34d";
+                }
+                
+                const fields = ['a','b','c','d','e','f','g','h','i','j','k','l','m','n','o','p','q'];
+                fields.forEach(id => {
+                    const el = document.getElementById('in_' + id);
+                    if(el) {
+                        el.removeAttribute('readonly');
+                        el.style.border = "2px dashed #f59e0b"; 
+                        el.style.background = "#ffffff";
+                    }
+                });
+            } else {
+                if(userDisplay) {
+                    userDisplay.innerText = "👤 User ID: " + userEmail;
+                }
+            }
+        }
+        
+        const h = document.getElementById('header-template').innerHTML;
+        document.getElementById('header-login').innerHTML = h;
+        document.getElementById('header-receipt').innerHTML = h;
+        
+        document.getElementById('header-form').innerHTML = h + `
+            <button class="btn-logout" onclick="logout()" title="Logout" style="position: absolute; top: 15px; right: 15px; z-index: 1001; display: flex; align-items: center; justify-content: center; padding: 10px; border-radius: 50%; width: 44px; height: 44px; background:#fff1f2; color:#be123c; border:2px solid #be123c; cursor:pointer; box-shadow: 0 4px 6px rgba(0,0,0,0.1);">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg>
+            </button>
+        `;
+    });
+
+    function extractSafeUrl(val) {
+        if (!val) return "";
+        let str = String(val);
+
+        if (str.startsWith('data:image')) {
+            return str.replace(/;driveid=[-\w]{25,}/, '');
+        }
+
+        let match = str.match(/HYPERLINK\(\s*"([^"]+)"/i);
+        let url = match ? match[1] : str;
+        
+        let idMatch = url.match(/[-\w]{25,}/);
+        if (idMatch && idMatch[0] && url.startsWith('http')) {
+            return "https://drive.google.com/thumbnail?id=" + idMatch[0] + "&sz=w800";
+        }
+        return url;
+    }
+
+    function shrinkPayload(val) {
+        if (!val) return "";
+        let str = String(val);
+        let match = str.match(/driveid=([-\w]{25,})/);
+        if (match) return "driveid=" + match[1];
+        
+        let linkMatch = str.match(/id=([-\w]{25,})/);
+        if (linkMatch) return "driveid=" + linkMatch[1];
+        
+        let dMatch = str.match(/d\/([-\w]{25,})/);
+        if (dMatch) return "driveid=" + dMatch[1];
+
+        return str; 
+    }
+
+    function cleanDateStr(val) {
+        if (typeof val === 'string' && val.includes('T')) {
+            try {
+                const d = new Date(val);
+                if (!isNaN(d.getTime())) {
+                    const options = { timeZone: "Asia/Kathmandu", year: 'numeric', month: '2-digit', day: '2-digit' };
+                    const parts = new Intl.DateTimeFormat('en-US', options).formatToParts(d);
+                    const year = parts.find(p => p.type === 'year').value;
+                    const month = parts.find(p => p.type === 'month').value;
+                    const day = parts.find(p => p.type === 'day').value;
+                    return `${year}-${month}-${day}`; 
+                }
+            } catch(e) {}
+            return val.split('T')[0];
+        }
+        return val;
+    }
+
+    function getTodayNST() {
+        const d = new Date();
+        const options = { timeZone: "Asia/Kathmandu", year: 'numeric', month: '2-digit', day: '2-digit' };
+        const parts = new Intl.DateTimeFormat('en-US', options).formatToParts(d);
+        const year = parts.find(p => p.type === 'year').value;
+        const month = parts.find(p => p.type === 'month').value;
+        const day = parts.find(p => p.type === 'day').value;
+        return `${year}-${month}-${day}`; 
+    }
+
+    function playBeep(freq = 880, dur = 300) {
+        try {
+            if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = 'sine'; osc.frequency.value = freq;
+            gain.gain.setValueAtTime(0.5, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + dur/1000);
+            osc.connect(gain); gain.connect(audioCtx.destination);
+            osc.start(); osc.stop(audioCtx.currentTime + dur/1000);
+        } catch(e) {}
+    }
+
+    async function sendEmailOTP() {
+        const email = document.getElementById('email-input').value;
+        if (!email.includes('@')) return alert("Enter valid email");
+        document.getElementById('loader').style.display = 'flex';
+        document.getElementById('loader-text').innerText = "Processing...";
+        try {
+            const r = await fetch(`${scriptURL}?action=sendEmailOTP&email=${encodeURIComponent(email)}&_t=${Date.now()}`);
+            const textResp = await r.text();
+            let res;
+            try { res = JSON.parse(textResp); } catch(e) { throw new Error("Invalid Server Response."); }
+            
+            document.getElementById('loader').style.display = 'none';
+            if (res.success) {
+                playBeep(660, 200);
+                document.getElementById('login-step-1').style.display = 'none';
+                document.getElementById('login-step-2').style.display = 'flex';
+            } else {
+                alert("Email not found in database. Contact Admin: 9855040129");
+            }
+        } catch(e) { document.getElementById('loader').style.display = 'none'; alert("Network error: " + e.message); }
+    }
+
+    async function verifyEmailOTP() {
+        const email = document.getElementById('email-input').value;
+        const otp = document.getElementById('otp-input').value;
+        if (!otp) return;
+        document.getElementById('loader').style.display = 'flex';
+        document.getElementById('loader-text').innerText = "Processing...";
+        try {
+            const r = await fetch(`${scriptURL}?action=verifyEmailOTP&email=${encodeURIComponent(email)}&otp=${encodeURIComponent(otp)}&_t=${Date.now()}`);
+            const textResp = await r.text();
+            let res;
+            try { res = JSON.parse(textResp); } catch(e) { throw new Error("Invalid Server Response."); }
+            
+            if (res.success) { 
+                playBeep(880, 400);
+                localStorage.setItem('isLoggedIn', 'true'); 
+                localStorage.setItem('userEmail', email);
+                location.reload(); 
+            } else {
+                document.getElementById('loader').style.display = 'none';
+                alert("Wrong OTP");
+            }
+        } catch(e) { document.getElementById('loader').style.display = 'none'; alert("Network error: " + e.message); }
+    }
+
+    function logout() { 
+        if (confirm("Logout?")) { 
+            localStorage.removeItem('isLoggedIn'); 
+            localStorage.removeItem('userEmail'); 
+            location.reload(); 
+        } 
+    }
+
+    async function handleSearch() {
+        const id = document.getElementById('searchInput').value.trim();
+        if (!id) return;
+        document.getElementById('loader').style.display = 'flex';
+        document.getElementById('loader-text').innerText = "Processing...";
+        try {
+            const r = await fetch(`${scriptURL}?action=search&id=${encodeURIComponent(id)}&_t=${Date.now()}`);
+            const textResp = await r.text();
+            let data;
+            try {
+                data = JSON.parse(textResp);
+            } catch(jsonErr) {
+                throw new Error("Server returned HTML. Check Apps Script Access Settings.");
+            }
+            
+            document.getElementById('loader').style.display = 'none';
+            if (data.error) {
+                alert("Not Found");
+            } else {
+                let hasExistingData = false;
+                for (let i = 17; i <= 28; i++) {
+                    if (data.rawRow[i] && String(data.rawRow[i]).trim() !== "") {
+                        hasExistingData = true;
+                        break;
+                    }
+                }
+                
+                const inspectorEmail = localStorage.getItem('userEmail') || '';
+                const isAdmin = ["agriscienceRautahat@gmail.com", "akcRautahat@gmail.com"].includes(inspectorEmail.toLowerCase().trim());
+                
+                let allowSubmit = true;
+                if (hasExistingData) {
+                    if (isAdmin) {
+                        if (!confirm("फिल्ड डेटा पहिले नै उपलब्ध छ। के परिमार्जन गर्न चाहनुहुन्छ?\n\n(Data already exists. Click OK to Edit/Rewrite, or Cancel to just View.)")) {
+                            allowSubmit = false;
+                        }
+                    } else {
+                        alert("फिल्ड डेटा पहिले नै भरिएको छ। यसलाई सम्पादन (Overwrite) गर्ने अनुमति Admin लाई मात्र छ।\n\n(Data already exists. Only Admins can overwrite this record.)");
+                        allowSubmit = false;
+                    }
+                }
+
+                playBeep(880, 200);
+                currentData = data;
+                
+                const submitBtn = document.querySelector('.submit-final');
+                if(submitBtn) submitBtn.style.display = allowSubmit ? 'flex' : 'none';
+
+                if (isAdmin && hasExistingData) {
+                    document.getElementById('btn-view-receipt').style.display = 'flex';
+                } else {
+                    document.getElementById('btn-view-receipt').style.display = 'none';
+                }
+                
+                const m = {a:0, b:1, c:2, d:3, e:4, f:5, g:6, h:7, i:8, j:9, k:10, l:11, m:12, n:13, o:14, p:15, q:16};
+                for (let k in m) {
+                    let val = cleanDateStr(data.rawRow[m[k]] || '');
+                    document.getElementById('in_' + k).value = val;
+                }
+                
+                let inspDate = cleanDateStr(data.rawRow[17]) || getTodayNST();
+                document.getElementById('in_r').value = inspDate;
+                
+                document.getElementById('in_s').value = data.rawRow[18] || "";
+                document.getElementById('in_t').value = data.rawRow[19] || "";
+                
+                document.getElementById('in_w').value = data.rawRow[22] || "";
+                document.getElementById('in_x').value = data.rawRow[23] || "";
+                document.getElementById('in_y').value = data.rawRow[24] || "";
+                document.getElementById('in_z').value = data.rawRow[25] || "";
+                
+                let rawUrlU = data.rawRow[20] || ""; 
+                let rawUrlV = data.rawRow[21] || ""; 
+                
+                document.getElementById('pre_u').src = extractSafeUrl(rawUrlU);
+                document.getElementById('pre_v').src = extractSafeUrl(rawUrlV);
+                
+                existingU = shrinkPayload(rawUrlU);
+                existingV = shrinkPayload(rawUrlV);
+                
+                document.getElementById('surveySections').style.display = 'block';
+            }
+        } catch(e) { 
+            document.getElementById('loader').style.display = 'none'; 
+            alert("Search Error: " + e.message); 
+        }
+    }
+
+    function viewCurrentReceipt() {
+        const rVal = document.getElementById('in_r').value.trim();
+        const sVal = document.getElementById('in_s').value.trim();
+        const tVal = document.getElementById('in_t').value.trim();
+
+        if (!existingU || !existingV || !rVal || !sVal || !tVal) {
+            return alert("Receipt cannot be previewed. Missing Field Data or Photos in this record.");
+        }
+
+        const subID = `AKC RAUTAHAT-2082-${String(document.getElementById('in_a').value).padStart(5, '0')}`;
+        showReceipt(subID, sVal, tVal, true); 
+    }
+
+    function syncGPS() {
+        const btn = document.getElementById('btn-sync-gps');
+        if (watchID) navigator.geolocation.clearWatch(watchID);
+        btn.innerHTML = "⏳ Syncing Satellite Signal...";
+        btn.style.background = "#f59e0b";
+        playBeep(600, 100);
+        
+        watchID = navigator.geolocation.watchPosition((p) => {
+            const acc = p.coords.accuracy;
+            btn.innerHTML = `🛰️ Hunting 3m... (Current: ${acc.toFixed(1)}m)`;
+            
+            if (acc <= 3.0) {
+                document.getElementById('in_s').value = p.coords.latitude.toFixed(7);
+                document.getElementById('in_t').value = p.coords.longitude.toFixed(7);
+                playBeep(1000, 500);
+                btn.innerHTML = `✅ Locked: ${acc.toFixed(1)}m`;
+                btn.style.background = "#10b981";
+                navigator.geolocation.clearWatch(watchID);
+                watchID = null;
+            }
+        }, (err) => { alert(err.message); }, { enableHighAccuracy: true });
+    }
+
+    function autoSplitCoords(el) {
+        const coords = el.value.match(/-?\d+\.\d+/g);
+        if (coords && coords.length >= 2) {
+            document.getElementById('in_s').value = coords[0];
+            document.getElementById('in_t').value = coords[1];
+        }
+    }
+
+    function verifyOnMap() {
+        const lat = document.getElementById('in_s').value;
+        const lon = document.getElementById('in_t').value;
+        if (lat && lon) {
+            window.open(`https://www.google.com/maps?q=${lat},${lon}`, '_blank');
+        } else {
+            document.getElementById('loader').style.display = 'flex';
+            document.getElementById('loader-text').innerText = "Locating...";
+            navigator.geolocation.getCurrentPosition((p) => {
+                document.getElementById('loader').style.display = 'none';
+                window.open(`https://www.google.com/maps?q=${p.coords.latitude},${p.coords.longitude}`, '_blank');
+            }, () => {
+                document.getElementById('loader').style.display = 'none';
+                window.open(`https://www.google.com/maps`, '_blank');
+            }, { enableHighAccuracy: true });
+        }
+    }
+
+    function pickOnMap() {
+        let lat = parseFloat(document.getElementById('in_s').value);
+        let lon = parseFloat(document.getElementById('in_t').value);
+
+        document.getElementById('map-modal-overlay').style.display = 'flex';
+        
+        document.getElementById('map-modal-title').innerText = "📍 TAP MAP TO PICK GPS";
+        document.getElementById('map-modal-actions').innerHTML = `
+            <button onclick="closeMap()" style="background:#10b981; color:white; border:none; padding:8px 16px; border-radius:8px; font-weight:900; font-size: 14px; cursor: pointer; box-shadow: 0 2px 5px rgba(0,0,0,0.2);">✅ CONFIRM</button>
+        `;
+
+        const initPicker = (startLat, startLon) => {
+            if (!leafletMap) {
+                leafletMap = L.map('map-container', { zoomControl: false }).setView([startLat, startLon], 18);
+                L.tileLayer('https://mt1.google.com/vt/lyrs=y&x={x}&y={y}&z={z}', { maxZoom: 20, attribution: '© Google' }).addTo(leafletMap);
+                L.control.zoom({ position: 'topright' }).addTo(leafletMap);
+            } else {
+                leafletMap.setView([startLat, startLon], 18);
+                mapMarkers.forEach(m => leafletMap.removeLayer(m));
+                mapMarkers = [];
+                leafletMap.off('click');
+            }
+
+            let pickerMarker = L.marker([startLat, startLon], {
+                draggable: true,
+                icon: L.icon({
+                    iconUrl: 'https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-red.png',
+                    iconSize: [25, 41],
+                    iconAnchor: [12, 41]
+                })
+            }).addTo(leafletMap).bindTooltip("Drag me or tap anywhere on map!", {permanent: true, direction: 'top', offset: [0, -40]}).openTooltip();
+            
+            mapMarkers.push(pickerMarker);
+
+            pickerMarker.on('dragend', function (e) {
+                const pos = pickerMarker.getLatLng();
+                document.getElementById('in_s').value = pos.lat.toFixed(7);
+                document.getElementById('in_t').value = pos.lng.toFixed(7);
+                playBeep(1000, 100);
+            });
+
+            leafletMap.on('click', function (e) {
+                pickerMarker.setLatLng(e.latlng);
+                document.getElementById('in_s').value = e.latlng.lat.toFixed(7);
+                document.getElementById('in_t').value = e.latlng.lng.toFixed(7);
+                playBeep(1000, 100);
+            });
+
+            setTimeout(() => { leafletMap.invalidateSize(); }, 300);
+        };
+
+        if (lat && lon && !isNaN(lat) && !isNaN(lon)) {
+            initPicker(lat, lon);
+        } else {
+            document.getElementById('loader').style.display = 'flex';
+            document.getElementById('loader-text').innerText = "Locating...";
+            navigator.geolocation.getCurrentPosition((p) => {
+                document.getElementById('loader').style.display = 'none';
+                initPicker(p.coords.latitude, p.coords.longitude);
+                document.getElementById('in_s').value = p.coords.latitude.toFixed(7);
+                document.getElementById('in_t').value = p.coords.longitude.toFixed(7);
+            }, () => {
+                document.getElementById('loader').style.display = 'none';
+                initPicker(27.03, 84.86); 
+            }, { enableHighAccuracy: true });
+        }
+    }
+
+    function getDistance(lat1, lon1, lat2, lon2) {
+        const R = 6371e3;
+        const p1 = lat1 * Math.PI/180;
+        const p2 = lat2 * Math.PI/180;
+        const dp = (lat2-lat1) * Math.PI/180;
+        const dl = (lon2-lon1) * Math.PI/180;
+        const a = Math.sin(dp/2)**2 + Math.cos(p1) * Math.cos(p2) * Math.sin(dl/2)**2;
+        return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+    }
+
+    async function findNearestPoint() {
+        let lat = parseFloat(document.getElementById('in_s').value);
+        let lon = parseFloat(document.getElementById('in_t').value);
+        if (isNaN(lat) || isNaN(lon)) return alert("Please fetch Current GPS first (Wait for lock)");
+
+        document.getElementById('loader').style.display = 'flex';
+        document.getElementById('loader-text').innerText = "Finding Nearest...";
+
+        try {
+            const r = await fetch(`${scriptURL}?action=getKml&_t=${Date.now()}`);
+            const kmlText = await r.text();
+            
+            if(kmlText.includes("<html") && !kmlText.includes("<kml")) {
+                throw new Error("Server returned HTML. Check Apps Script deployment permissions.");
+            }
+            
+            const parser = new DOMParser();
+            const xml = parser.parseFromString(kmlText, "text/xml");
+            const marks = xml.getElementsByTagName("Placemark");
+            
+            let nearDist = Infinity, nearPt = null, nearCoords = null;
+            for (let i = 0; i < marks.length; i++) {
+                const nameNode = marks[i].getElementsByTagName("name")[0];
+                const coordsNode = marks[i].getElementsByTagName("coordinates")[0];
+                if (nameNode && coordsNode) {
+                    const coords = coordsNode.textContent.trim().split(',');
+                    const cLon = parseFloat(coords[0]);
+                    const cLat = parseFloat(coords[1]);
+                    const d = getDistance(lat, lon, cLat, cLon);
+                    if (d > 0.5 && d < nearDist) { 
+                        nearDist = d; 
+                        nearPt = nameNode.textContent; 
+                        nearCoords = `${cLat.toFixed(6)}, ${cLon.toFixed(6)}`;
+                    }
+                }
+            }
+
+            if (!nearPt) {
+                alert("No survey points found to compare.");
+                document.getElementById('loader').style.display = 'none';
+                document.getElementById('loader-text').innerText = "Processing...";
+                return;
+            }
+
+            document.getElementById('loader-text').innerText = "Loading Details...";
+            
+            let searchId = nearPt;
+            if (searchId.includes('IRRIGATION-')) {
+                searchId = parseInt(searchId.split('-').pop(), 10).toString();
+            }
+
+            const res = await fetch(`${scriptURL}?action=search&id=${encodeURIComponent(searchId)}&_t=${Date.now()}`);
+            const textResp = await res.text();
+            
+            let data;
+            try { data = JSON.parse(textResp); } catch(e) { throw new Error("Invalid Details JSON."); }
+            
+            document.getElementById('loader').style.display = 'none';
+            document.getElementById('loader-text').innerText = "Processing...";
+
+            const distMeters = Math.round(nearDist);
+            const distKm = (nearDist / 1000).toFixed(2);
+            let detailsHTML = '';
+
+            if(data.error) {
+                detailsHTML = `
+                    <div style="background:white; padding:25px; border-radius:20px; box-shadow:0 15px 40px rgba(0,0,0,0.3); max-width:90%; width:400px; text-align:left;">
+                        <h3 style="color:var(--gov-blue); margin-top:0; border-bottom:3px solid var(--gov-red); padding-bottom:10px; font-weight:900;">📍 Nearest Point Preview</h3>
+                        <p style="font-size:18px; margin: 10px 0;"><b>Distance:</b> <span style="color:#d92027; font-weight:900;">${distMeters} m (${distKm} km)</span></p>
+                        <p style="margin: 8px 0;"><b>Submission ID:</b> <span style="color:#475569; font-weight:bold;">${nearPt}</span></p>
+                        <p style="margin: 8px 0;"><b>Coordinates:</b> <span style="color:#475569; font-weight:bold;">${nearCoords}</span></p>
+                        <div style="margin-top: 15px; padding: 10px; background: #fffbeb; border: 1px dashed #f59e0b; border-radius: 8px; color: #d97706; font-size: 13px;">
+                            ⚠️ Note: Full details could not be retrieved from the sheet.
+                        </div>
+                        <button onclick="document.getElementById('nearest-modal').style.display='none'" class="btn-action btn-blue" style="margin-top:20px;">CLOSE</button>
+                    </div>
+                `;
+            } else {
+                const row = data.rawRow;
+                const regDate = cleanDateStr(row[1]) || 'N/A';
+                const localLevel = row[22] || row[3] || 'N/A'; 
+                const wardNo = row[23] || row[4] || 'N/A';     
+                
+                detailsHTML = `
+                    <div style="background:white; padding:25px; border-radius:20px; box-shadow:0 15px 40px rgba(0,0,0,0.3); max-width:90%; width:400px; text-align:left;">
+                        <h3 style="color:var(--gov-blue); margin-top:0; border-bottom:3px solid var(--gov-red); padding-bottom:10px; font-weight:900;">📍 Nearest Survey Details</h3>
+                        <p style="font-size:18px; margin: 10px 0;"><b>Distance:</b> <span style="color:#d92027; font-weight:900;">${distMeters} m (${distKm} km)</span></p>
+                        <p style="margin: 8px 0;"><b>Reg No:</b> <span style="color:#475569; font-weight:bold;">${row[0] || 'N/A'}</span></p>
+                        <p style="margin: 8px 0;"><b>Reg Date:</b> <span style="color:#475569; font-weight:bold;">${regDate}</span></p>
+                        <p style="margin: 8px 0;"><b>Name:</b> <span style="color:#475569; font-weight:bold;">${row[2] || 'N/A'}</span></p>
+                        <p style="margin: 8px 0;"><b>Address:</b> <span style="color:#475569; font-weight:bold;">${localLevel} - Ward ${wardNo}, रौतहट</span></p>
+                        <p style="margin: 8px 0;"><b>Phone:</b> <span style="color:#475569; font-weight:bold;">${row[8] || 'N/A'}</span></p>
+                        <p style="margin: 8px 0;"><b>Nearest GPS:</b> <span style="color:#475569; font-weight:bold;">${nearCoords}</span></p>
+                        <button onclick="document.getElementById('nearest-modal').style.display='none'" class="btn-action btn-blue" style="margin-top:20px;">CLOSE</button>
+                    </div>
+                `;
+            }
+
+            let modal = document.getElementById('nearest-modal');
+            if(!modal) {
+                modal = document.createElement('div');
+                modal.id = 'nearest-modal';
+                modal.style.cssText = "position:fixed; inset:0; background:rgba(15, 23, 42, 0.8); backdrop-filter:blur(5px); z-index:6000; display:flex; align-items:center; justify-content:center;";
+                document.body.appendChild(modal);
+            }
+            modal.innerHTML = detailsHTML;
+            modal.style.display = 'flex';
+        } catch(e) {
+            document.getElementById('loader').style.display = 'none';
+            document.getElementById('loader-text').innerText = "Processing...";
+            alert("Error fetching details: " + e.message);
+        }
+    }
+
+    async function showAllOnMap() {
+        let lat = parseFloat(document.getElementById('in_s').value);
+        let lon = parseFloat(document.getElementById('in_t').value);
+        
+        document.getElementById('loader').style.display = 'flex';
+        document.getElementById('loader-text').innerText = "Loading Map Data...";
+
+        if (isNaN(lat) || isNaN(lon)) {
+            try {
+                const pos = await new Promise((resolve, reject) => {
+                    navigator.geolocation.getCurrentPosition(resolve, reject, {timeout: 5000, enableHighAccuracy: true});
+                });
+                lat = pos.coords.latitude;
+                lon = pos.coords.longitude;
+            } catch (e) {
+                lat = 27.03; 
+                lon = 84.86;
+            }
+        }
+
+        try {
+            const r = await fetch(`${scriptURL}?action=getKml&_t=${Date.now()}`);
+            const kmlText = await r.text();
+            
+            if(kmlText.includes("<html") && !kmlText.includes("<kml")) {
+                throw new Error("Server returned HTML instead of KML. Please configure Apps Script access to 'Anyone'.");
+            }
+            
+            window.currentKMLData = kmlText; 
+            
+            const parser = new DOMParser();
+            const xml = parser.parseFromString(kmlText, "text/xml");
+            const marks = xml.getElementsByTagName("Placemark");
+            
+            document.getElementById('map-modal-overlay').style.display = 'flex';
+            
+            document.getElementById('map-modal-title').innerText = "📍 SURVEYED TAGS VIEW";
+            document.getElementById('map-modal-actions').innerHTML = `
+                <button onclick="downloadKML()" style="background:#10b981; color:white; border:none; padding:8px 12px; border-radius:8px; font-weight:900; font-size: 12px; cursor: pointer; box-shadow: 0 2px 5px rgba(0,0,0,0.2);">⬇️ KML (EARTH)</button>
+                <button onclick="closeMap()" style="background:#fff; color:var(--gov-red); border:none; padding:8px 16px; border-radius:8px; font-weight:900; font-size: 14px; cursor: pointer; box-shadow: 0 2px 5px rgba(0,0,0,0.2);">CLOSE</button>
+            `;
+            
+            await new Promise(res => setTimeout(res, 100));
+            
+            if (!leafletMap) {
+                leafletMap = L.map('map-container', { zoomControl: false }).setView([lat, lon], 16);
+                L.tileLayer('https://mt1.google.com/vt/lyrs=y&x={x}&y={y}&z={z}', { maxZoom: 20, attribution: '© Google' }).addTo(leafletMap);
+                L.control.zoom({ position: 'topright' }).addTo(leafletMap);
+            } else {
+                leafletMap.setView([lat, lon], 16);
+                mapMarkers.forEach(m => leafletMap.removeLayer(m));
+                mapMarkers = [];
+                leafletMap.off('click');
+            }
+            
+            const currentMarker = L.marker([lat, lon], {
+                icon: L.icon({
+                    iconUrl: 'https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-blue.png', 
+                    iconSize: [25, 41], 
+                    iconAnchor: [12, 41]
+                })
+            }).addTo(leafletMap).bindPopup("<b>तपाईंको स्थान (You)</b>").openPopup();
+            mapMarkers.push(currentMarker);
+            
+            // नयाँ रातो मार्कर डिजाइन
+            const redMarkerIcon = L.icon({
+                iconUrl: 'https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-red.png',
+                shadowUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/images/marker-shadow.png',
+                iconSize: [25, 41],
+                iconAnchor: [12, 41],
+                popupAnchor: [1, -34],
+                shadowSize: [41, 41]
+            });
+
+            for (let i = 0; i < marks.length; i++) {
+                try {
+                    const m = marks[i];
+                    const nameNode = m.getElementsByTagName("name")[0];
+                    const name = nameNode ? nameNode.textContent : "Point";
+                    const coordsNode = m.getElementsByTagName("coordinates")[0];
+                    
+                    if (coordsNode) {
+                        const coords = coordsNode.textContent.trim().split(',');
+                        if (coords.length >= 2) {
+                            const pLon = parseFloat(coords[0]);
+                            const pLat = parseFloat(coords[1]);
+                            
+                            if(!isNaN(pLat) && !isNaN(pLon)) {
+                                // रातो ट्याग मात्र देखाउने
+                                const dot = L.marker([pLat, pLon], { icon: redMarkerIcon }).addTo(leafletMap);
+                                
+                                // क्लिक गरेपछि मात्र Details ल्याउने र Popup मा देखाउने
+                                dot.on('click', async function() {
+                                    dot.bindPopup("<div style='text-align:center; padding:10px;'>⏳ Loading Details...</div>").openPopup();
+                                    
+                                    try {
+                                        let searchId = name;
+                                        if (searchId.includes('IRRIGATION-')) {
+                                            searchId = parseInt(searchId.split('-').pop(), 10).toString();
+                                        }
+                                        
+                                        const res = await fetch(`${scriptURL}?action=search&id=${encodeURIComponent(searchId)}&_t=${Date.now()}`);
+                                        const textResp = await res.text();
+                                        const data = JSON.parse(textResp);
+                                        
+                                        if(data.error) {
+                                            dot.setPopupContent(`<div style="font-size:13px; padding:5px;"><b>ID:</b> ${name}<br><span style="color:red;">Details not found.</span></div>`);
+                                        } else {
+                                            const row = data.rawRow;
+                                            const regDate = cleanDateStr(row[1]) || 'N/A';
+                                            const localLevel = row[22] || row[3] || 'N/A'; 
+                                            const wardNo = row[23] || row[4] || 'N/A';     
+                                            
+                                            const popupHTML = `
+                                                <div style="font-size: 13px; line-height: 1.5; color: #1e293b; min-width: 220px; padding: 2px;">
+                                                    <div style="border-bottom: 2px solid #d92027; padding-bottom: 5px; margin-bottom: 8px; font-weight: 900; color: #004a99; font-size: 14px;">
+                                                        📝 ${name}
+                                                    </div>
+                                                    <div style="margin-bottom: 4px;"><b>Reg No:</b> ${row[0] || 'N/A'}</div>
+                                                    <div style="margin-bottom: 4px;"><b>Reg Date:</b> ${regDate}</div>
+                                                    <div style="margin-bottom: 4px;"><b>Name:</b> ${row[2] || 'N/A'}</div>
+                                                    <div style="margin-bottom: 4px;"><b>Address:</b> ${localLevel} - Ward ${wardNo}, रौतहट</div>
+                                                    <div style="margin-bottom: 4px;"><b>Phone:</b> ${row[8] || 'N/A'}</div>
+                                                    <div style="margin-top: 6px; padding-top: 6px; border-top: 1px dashed #cbd5e1; color: #059669; font-weight: bold;">
+                                                        📍 ${pLat.toFixed(6)}, ${pLon.toFixed(6)}
+                                                    </div>
+                                                </div>
+                                            `;
+                                            dot.setPopupContent(popupHTML);
+                                        }
+                                    } catch(err) {
+                                        dot.setPopupContent("<div style='color:red; font-size:13px;'>Error loading details.</div>");
+                                    }
+                                });
+
+                                mapMarkers.push(dot);
+                            }
+                        }
+                    }
+                } catch(innerErr) { }
+            }
+            
+            setTimeout(() => { leafletMap.invalidateSize(); }, 300);
+            setTimeout(() => { leafletMap.invalidateSize(); }, 800);
+            
+        } catch(e) { 
+            alert("Map Error: " + e.message); 
+            document.getElementById('map-modal-overlay').style.display = 'none';
+        }
+        document.getElementById('loader').style.display = 'none';
+        document.getElementById('loader-text').innerText = "Processing...";
+    }
+
+    function closeMap() { document.getElementById('map-modal-overlay').style.display = 'none'; }
+    
+    function downloadKML() {
+        if (!window.currentKMLData) return alert("KML Data not loaded yet. Please wait for the map to finish loading.");
+        const blob = new Blob([window.currentKMLData], { type: 'application/vnd.google-earth.kml+xml' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `Irrigation_Survey_Points_${getTodayNST()}.kml`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+    }
+
+    async function compressImage(file) {
+        return new Promise((resolve) => {
+            const reader = new FileReader();
+            reader.readAsDataURL(file);
+            reader.onload = (event) => {
+                const img = new Image();
+                img.src = event.target.result;
+                img.onload = () => {
+                    const canvas = document.createElement('canvas');
+                    let width = img.width;
+                    let height = img.height;
+                    const MAX_SIZE = 800;
+
+                    const isPortrait = height > width;
+
+                    if (isPortrait) {
+                        if (height > MAX_SIZE) {
+                            width *= MAX_SIZE / height;
+                            height = MAX_SIZE;
+                        }
+                    } else {
+                        if (width > MAX_SIZE) {
+                            height *= MAX_SIZE / width;
+                            width = MAX_SIZE;
+                        }
+                    }
+
+                    const ctx = canvas.getContext('2d');
+
+                    if (isPortrait) {
+                        canvas.width = height;
+                        canvas.height = width;
+                        
+                        ctx.translate(canvas.width / 2, canvas.height / 2);
+                        ctx.rotate(-Math.PI / 2);
+                        ctx.drawImage(img, -width / 2, -height / 2, width, height);
+                    } else {
+                        canvas.width = width; 
+                        canvas.height = height;
+                        ctx.drawImage(img, 0, 0, width, height);
+                    }
+
+                    resolve(canvas.toDataURL('image/jpeg', 0.8));
+                };
+            };
+        });
+    }
+
+    async function preview(input, id) {
+        if (input.files && input.files[0]) {
+            document.getElementById('loader').style.display = 'flex';
+            document.getElementById('loader-text').innerText = "Compressing Image...";
+            try {
+                const compressedBase64 = await compressImage(input.files[0]);
+                document.getElementById(id).src = compressedBase64;
+                if (id === 'pre_u') existingU = compressedBase64;
+                else existingV = compressedBase64;
+            } catch (e) {
+                alert("Error processing image.");
+            }
+            document.getElementById('loader').style.display = 'none';
+            document.getElementById('loader-text').innerText = "Processing...";
+        }
+    }
+
+    async function submitData() {
+        const rVal = document.getElementById('in_r').value.trim();
+        const sVal = document.getElementById('in_s').value.trim();
+        const tVal = document.getElementById('in_t').value.trim();
+        const wVal = document.getElementById('in_w').value.trim();
+        const xVal = document.getElementById('in_x').value.trim();
+        const yVal = document.getElementById('in_y').value.trim();
+        const zVal = document.getElementById('in_z').value.trim();
+
+        if (!existingU || !existingV || !rVal || !sVal || !tVal || !zVal) {
+            return alert("कृपया सबमिशनको लागि सबै फिल्डहरू भर्नुहोस्।\n(Please fill all required fields: Date, GPS, Local Level, Ward, Tole, Photos, Remarks)");
+        }
+        
+        document.getElementById('loader').style.display = 'flex';
+        document.getElementById('loader-text').innerText = "Submitting data to sheet please wait...";
+        
+        const subID = `RAUTAHAT-I-2082-${String(document.getElementById('in_a').value).padStart(5, '0')}`;
+        
+        const inspectorEmail = localStorage.getItem('userEmail') || document.getElementById('email-input').value || "Admin/Unknown";
+        const isAdmin = ["agriscienceRautahat@gmail.com", "akcRautahat@gmail.com"].includes(inspectorEmail.toLowerCase().trim());
+        
+        const payload = {
+            rowNumber: currentData.rowNumber,
+            r: rVal,
+            s: sVal,
+            t: tVal,
+            w: wVal, 
+            x: xVal, 
+            y: yVal, 
+            z: zVal,
+            inspectorEmail: inspectorEmail, 
+            u_img: existingU, 
+            v_img: existingV, 
+            subID: subID,
+            isAdmin: isAdmin
+        };
+
+        if (isAdmin) {
+            const fields = ['a','b','c','d','e','f','g','h','i','j','k','l','m','n','o','p','q'];
+            fields.forEach(id => {
+                payload[id] = document.getElementById('in_' + id).value;
+            });
+        }
+
+        try {
+            const res = await fetch(scriptURL, { 
+                method: 'POST', 
+                body: JSON.stringify(payload)
+            });
+            
+            const result = await res.json();
+            
+            if(result.success) {
+                playBeep(1200, 400);
+                showReceipt(subID, payload.s, payload.t);
+            } else {
+                alert("Server Error (डेटा सुरक्षित भएन): " + result.error);
+            }
+        } catch(e) { 
+            try {
+                await fetch(scriptURL, {
+                    method: 'POST',
+                    mode: 'no-cors',
+                    body: JSON.stringify(payload)
+                });
+                
+                playBeep(1200, 400);
+                showReceipt(subID, payload.s, payload.t);
+            } catch (fallbackError) {
+                alert("❌ Submission Failed! कृपया आफ्नो इन्टरनेट कनेक्सन चेक गर्नुहोस्।"); 
+            }
+        }
+        
+        document.getElementById('loader').style.display = 'none';
+        document.getElementById('loader-text').innerText = "Processing...";
+    }
+
+    function showReceipt(subID, lat, lon, isPreview = false) {
+        document.getElementById('form-wrapper').style.display = 'none';
+        document.getElementById('receipt-area').style.display = 'flex';
+        
+        const getVal = (id) => document.getElementById('in_' + id).value || '-';
+        const inspectorEmail = localStorage.getItem('userEmail') || "-";
+
+        document.getElementById('receipt-dynamic-content').innerHTML = `
+            <div style="text-align:center;">
+                <div class="receipt-title">फिल्ड निरीक्षण रसिद</div>
+                
+                <div style="margin:10px auto 5px auto; width:fit-content; text-align: center;">
+                    <div style="font-weight:900; color:#1e293b; font-size:1.1rem; margin-bottom:0px;">Submission ID:</div>
+                    <svg id="receipt-barcode"></svg>
+                </div>
+
+                <div class="receipt-grid">
+                    <div class="receipt-section-head">१. दर्ता विवरण (Registration Data)</div>
+                    <div class="receipt-row"><b>Registration No:</b> <span>${getVal('a')}</span></div>
+                    <div class="receipt-row"><b>Date:</b> <span>${getVal('b')}</span></div>
+                    <div class="receipt-row"><b>Address:</b> <span>${getVal('d')}-${getVal('e')}, रौतहट</span></div>
+                    <div class="receipt-row"><b>Mobile No:</b> <span>${getVal('i')}</span></div>
+                    
+                    <div class="receipt-section-head" style="margin-top:10px;">२. निरीक्षण विवरण (Inspection Details)</div>
+                    <div class="receipt-row"><b>Inspection Date:</b> <span>${getVal('r')}</span></div>
+                    <div class="receipt-row"><b>Installed Site:</b> <span>${getVal('w')}, Ward-${getVal('x')}, Tole: ${getVal('y')}</span></div>
+                    <div class="receipt-row"><b>Coordinates:</b> <span>${lat}, ${lon}</span></div>
+                </div>
+
+                <div style="margin-top:15px;">
+                    <div class="receipt-section-head">३. प्रमाणित फोटोहरू (Images)</div>
+                    <div style="display:flex; flex-direction:column; gap:12px;">
+                        <div style="width:100%;">
+                            <div style="font-size:12px; font-weight:bold; color:#475569; margin-bottom:5px; text-align:left;">GPS Screenshot:</div>
+                            <img src="${document.getElementById('pre_u').src}" style="width:100%; height:auto; max-height:260px; object-fit:contain; border:2px solid #e2e8f0; border-radius:8px; background:#f8fafc; display:block;">
+                        </div>
+                        <div style="width:100%;">
+                            <div style="font-size:12px; font-weight:bold; color:#475569; margin-bottom:5px; text-align:left;">Field Photo:</div>
+                            <img src="${document.getElementById('pre_v').src}" style="width:100%; height:auto; max-height:260px; object-fit:contain; border:2px solid #e2e8f0; border-radius:8px; background:#f8fafc; display:block;">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="receipt-footer">
+                    <div style="font-size:11px; text-align:left; color:#475569;">
+                        Generated Date: ${new Date().toLocaleDateString()}<br>
+                        Inspector: ${inspectorEmail}
+                    </div>
+                    <div class="signature-box">
+                        <div class="signature-line"></div>
+                        <div style="font-size:12px; font-weight:bold;">अधिकृतको दस्तखत</div>
+                    </div>
+                </div>
+            </div>`;
+        
+        JsBarcode("#receipt-barcode", subID, { width: 1.5, height: 40, displayValue: true, fontSize: 13, fontOptions: "bold", margin: 2 });
+        
+        const waText = `*सिंचाई व्यवस्थापन प्रवर्द्धन सहयोग कार्यक्रम-२०८२*\n\n*Submission ID:* ${subID}\n*Registration No:* ${getVal('a')}\n*Date:* ${getVal('b')}\n*Name:* ${getVal('c')}\n*Address:* ${getVal('d')}-${getVal('e')}, रौतहट\n*Mobile No:* ${getVal('i')}\n*Inspection Date:* ${getVal('r')}\n*Installed Site:* ${getVal('w')} - Ward ${getVal('x')}, Tole: ${getVal('y')}\n*Coordinates:* ${lat}, ${lon}\n*Remarks:* ${getVal('z')}\n*Map Link:* https://www.google.com/maps?q=${lat},${lon}`;
+        
+        const encodedWaText = encodeURIComponent(waText);
+        const encodedPhone = encodeURIComponent(getVal('i')); 
+
+        let actionButtons = `
+            <button class="btn-action btn-blue" onclick="downloadReceiptJPEG('${subID}')">📥 DOWNLOAD JPEG</button>
+            <button class="btn-action" style="background:#25D366; box-shadow:0 6px 0 #128C7E;" onclick="shareReceiptWhatsApp('${subID}', '${encodedPhone}', '${encodedWaText}')">💬 SHARE ON WHATSAPP</button>
+        `;
+
+        if (isPreview) {
+            actionButtons += `<button class="btn-action" style="background:#f59e0b; box-shadow:0 6px 0 #d97706;" onclick="backToForm()">🔙 BACK TO FORM</button>`;
+        } else {
+            actionButtons += `<button class="btn-action" style="background:#64748b; box-shadow:0 6px 0 #475569;" onclick="location.reload()">🏠 NEW SURVEY</button>`;
+        }
+
+        document.getElementById('receipt-actions').innerHTML = actionButtons;
+
+        if (!isPreview) {
+            setTimeout(async () => {
+                try {
+                    const element = document.querySelector('.receipt-container');
+                    const canvas = await html2canvas(element, { scale: 2, useCORS: true });
+                    const receiptImgData = canvas.toDataURL('image/jpeg', 0.8);
+                    
+                    await fetch(scriptURL, {
+                        method: 'POST',
+                        mode: 'no-cors',
+                        body: JSON.stringify({
+                            action: 'uploadReceipt',
+                            subID: subID,
+                            receipt_img: receiptImgData
+                        })
+                    });
+                } catch(e) { console.error("Receipt auto-upload failed", e); }
+            }, 1500);
+        }
+    }
+
+    function backToForm() {
+        document.getElementById('receipt-area').style.display = 'none';
+        document.getElementById('form-wrapper').style.display = 'flex';
+    }
+
+    async function downloadReceiptJPEG(subID) {
+        document.getElementById('loader').style.display = 'flex';
+        document.getElementById('loader-text').innerText = "Generating JPEG...";
+        try {
+            const element = document.querySelector('.receipt-container');
+            const canvas = await html2canvas(element, { scale: 2, useCORS: true });
+            const imgData = canvas.toDataURL('image/jpeg', 0.9);
+            
+            const link = document.createElement('a');
+            link.download = `${subID}.jpg`;
+            link.href = imgData;
+            link.click();
+        } catch (error) {
+            console.error(error);
+            alert("Error generating JPEG.");
+        }
+        document.getElementById('loader').style.display = 'none';
+        document.getElementById('loader-text').innerText = "Processing...";
+    }
+
+    async function shareReceiptWhatsApp(subID, phone, encodedWaText) {
+        const waText = decodeURIComponent(encodedWaText);
+        document.getElementById('loader').style.display = 'flex';
+        document.getElementById('loader-text').innerText = "Preparing Share...";
+        
+        try {
+            const element = document.querySelector('.receipt-container');
+            const canvas = await html2canvas(element, { scale: 2, useCORS: true });
+            const imgData = canvas.toDataURL('image/jpeg', 0.9);
+            
+            const link = document.createElement('a');
+            link.download = `${subID}.jpg`;
+            link.href = imgData;
+            link.click();
+
+            setTimeout(() => {
+                alert("रसिद (Receipt) डाउनलोड भयो! अब WhatsApp खुल्नेछ, कृपया च्याटमा डाउनलोड भएको फोटो आफैं पठाउनुहोस्।\n(JPEG Downloaded! Opening WhatsApp, please attach the downloaded image manually.)");
+                window.open(`https://wa.me/977${phone}?text=${encodedWaText}`, '_blank');
+            }, 500);
+
+            document.getElementById('loader').style.display = 'none';
+            document.getElementById('loader-text').innerText = "Processing...";
+            
+        } catch (error) {
+            console.error(error);
+            alert("Share failed. Redirecting to WhatsApp text only.");
+            window.open(`https://wa.me/977${phone}?text=${encodedWaText}`, '_blank');
+            document.getElementById('loader').style.display = 'none';
+            document.getElementById('loader-text').innerText = "Processing...";
+        }
+    }
+</script>
+</body>
+</html>
